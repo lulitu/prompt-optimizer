@@ -1,6 +1,7 @@
 import { v4 as randomUUID } from 'uuid';
 import { jsonrepair } from 'jsonrepair';
 import { hashText } from '../../utils/portable-crypto';
+import { extractBalancedJson, extractJsonFence } from '../../utils/json-response';
 import { createDesktopRunRepository, type DesktopRun } from '../desktop-runs/repository';
 import { createRunArchive } from '../desktop-runs/archive';
 import { createComparisonRepository } from '../text-comparison/repository';
@@ -53,10 +54,14 @@ function isValidVideoUnderstandingSource(video: unknown): boolean {
   return false;
 }
 
-function extractReplicatedVideoPrompt(content: string): string {
+export function extractReplicatedVideoPrompt(content: string): string {
   const trimmed = content.trim();
-  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
-  const candidate = fenced ? fenced[1].trim() : trimmed;
+  const fenced = extractJsonFence(trimmed, { allowUnlabeled: true }).trim();
+  const hadFence = fenced !== trimmed;
+  if (!hadFence && !trimmed.startsWith('{')) {
+    return trimmed;
+  }
+  const candidate = extractBalancedJson(fenced) ?? fenced;
   if (candidate.startsWith('{')) {
     try {
       const parsed = JSON.parse(candidate) as { prompt?: unknown };
