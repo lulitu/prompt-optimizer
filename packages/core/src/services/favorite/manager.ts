@@ -248,6 +248,19 @@ export class FavoriteManager implements IFavoriteManager {
         return; // 已经初始化过,即使用户删光了也不再自动创建
       }
 
+      // 已有分类（如恢复备份或旧版本升级）时只读快返，避免每次启动空跑写事务
+      const existingRaw = await this.storageProvider.getItem(this.STORAGE_KEYS.CATEGORIES);
+      if (existingRaw) {
+        try {
+          const parsedCategories = JSON.parse(existingRaw);
+          if (Array.isArray(parsedCategories) && parsedCategories.length > 0) {
+            return;
+          }
+        } catch {
+          // 损坏数据交由后续 updateData 路径处理
+        }
+      }
+
       // ✅ 单次原子检查并写入全部默认分类，避免循环写入产生不完整或重复分类
       let created = false;
       const now = Date.now();
@@ -406,19 +419,13 @@ export class FavoriteManager implements IFavoriteManager {
       const sortOrder = options.sortOrder || 'desc';
 
       favoritesList.sort((a, b) => {
-        let aValue: any = a[sortBy];
-        let bValue: any = b[sortBy];
-
-        if (sortBy === 'title') {
-          aValue = aValue.toLowerCase();
-          bValue = bValue.toLowerCase();
+        const aValue = sortBy === 'title' ? a.title.toLowerCase() : a[sortBy];
+        const bValue = sortBy === 'title' ? b.title.toLowerCase() : b[sortBy];
+        const primary = aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
+        if (primary !== 0) {
+          return sortOrder === 'asc' ? primary : -primary;
         }
-
-        if (sortOrder === 'asc') {
-          return aValue > bValue ? 1 : -1;
-        } else {
-          return aValue < bValue ? 1 : -1;
-        }
+        return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
       });
 
       // 分页
@@ -825,7 +832,7 @@ export class FavoriteManager implements IFavoriteManager {
 
       const tagStats = Array.from(tagCounts.entries())
         .map(([tag, count]) => ({ tag, count }))
-        .sort((a, b) => b.count - a.count);
+        .sort((a, b) => (b.count - a.count) || TagTypeConverter.compareTagNames(a.tag, b.tag));
 
       return {
         totalFavorites: favorites.length,
