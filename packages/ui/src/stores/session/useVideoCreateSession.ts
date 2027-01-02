@@ -10,6 +10,8 @@ import {
 import { getPiniaServices } from '../../plugins/pinia'
 import { persistImagePayloadAsAssetId } from '../../utils/image-asset-storage'
 import { videoModelLabel } from '../../utils/video-model-label'
+import { sanitizeVariableOverrides, setColumnOverrideValue } from '../../composables/workspaces/useColumnVariableOverrides'
+import { isValidVariableName } from '../../types/variable'
 import { pauseImageStorageGc, queueImageStorageMaintenance, scheduleImageStorageGc } from './imageStorageMaintenance'
 import { createSessionSnapshotWriter, hasSessionConflict, readSessionSnapshot, runSessionWrite, type SessionWritePermit } from './sessionPersistence'
 
@@ -87,6 +89,43 @@ export const useVideoCreateSession = defineStore('video-create-session', () => {
     column.params = { ...resolveColumn(id, model).params, [key]: value }
     column.params = resolveColumn(id, model).params
   }
+  const temporaryVariables = computed(() => state.value.temporaryVariables ?? {})
+  const setTemporaryVariable = (name: string, value: string) => {
+    if (!isValidVariableName(name)) return
+    state.value.temporaryVariables = { ...(state.value.temporaryVariables ?? {}), [name]: value }
+    void saveSession()
+  }
+  const getTemporaryVariable = (name: string) => {
+    const vars = state.value.temporaryVariables ?? {}
+    return Object.prototype.hasOwnProperty.call(vars, name) ? vars[name] : undefined
+  }
+  const deleteTemporaryVariable = (name: string) => {
+    const vars = state.value.temporaryVariables ?? {}
+    if (!Object.prototype.hasOwnProperty.call(vars, name)) return
+    const next = { ...vars }
+    delete next[name]
+    state.value.temporaryVariables = next
+    void saveSession()
+  }
+  const clearTemporaryVariables = () => {
+    state.value.temporaryVariables = {}
+    void saveSession()
+  }
+  const setColumnVariableOverride = (id: VideoVariantId, name: string, value: string) => {
+    const column = state.value.columns[id]
+    const next = setColumnOverrideValue(column.variableOverrides, name, value)
+    if (next) column.variableOverrides = next
+    else delete column.variableOverrides
+    void saveSession()
+  }
+  const clearColumnVariableOverrides = (id: VideoVariantId) => {
+    const column = state.value.columns[id]
+    if (!column.variableOverrides) return
+    delete column.variableOverrides
+    void saveSession()
+  }
+  const getColumnVariableOverrides = (id: VideoVariantId) =>
+    sanitizeVariableOverrides(state.value.columns[id].variableOverrides)
   const submittingKey = ref<string>()
   const submitting = computed(() => !!submittingKey.value)
   const queryingKeys = ref(new Set<string>())
@@ -103,7 +142,9 @@ export const useVideoCreateSession = defineStore('video-create-session', () => {
   const activeFor = (id: VideoVariantId) => activeRuns.value.find(run => videoRunVariant(run) === id)
   const canAcknowledge = (run: VideoRun) => !isQuerying(run) && (displayStatus(run) === 'unknown' ||
     (['queued', 'running'].includes(run.status) && (pollErrors.value.has(videoRunKey(run)) || isVideoExtension())))
-  const snapshotContent = () => ({ ...state.value, runs: pruneVideoRuns(state.value.runs) })
+  const sanitizeRunForSnapshot = (run: VideoRun): VideoRun =>
+    run.videoUrl?.startsWith('data:') ? { ...run, videoUrl: undefined } : run
+  const snapshotContent = () => ({ ...state.value, runs: pruneVideoRuns(state.value.runs).map(sanitizeRunForSnapshot) })
   const writer = createSessionSnapshotWriter(snapshotContent)
   const imageLeases = new Set<() => void>()
   const invalidSnapshot = ref(false)
@@ -223,6 +264,65 @@ export const useVideoCreateSession = defineStore('video-create-session', () => {
     imageLeases.add(release)
     if (!await saveSession()) throw new Error('video.error.save')
   }
+  const attachAssetImage = async (params: {
+    assetId: string
+    name: string
+    role: VideoReferenceRole
+    capabilityMode: 'frames' | 'references'
+    clearLastFrame?: boolean
+    releaseLease?: () => void
+  }): Promise<boolean> => {
+    const draft = state.value
+    const { assetId, name, role, capabilityMode, clearLastFrame = false, releaseLease } = params
+    const previousImages = draft.images.map(image => ({ ...image }))
+    const previousMode = draft.capabilityMode
+    if (role === 'reference_image') {
+      if (referenceImages.value.length >= MAX_STORED_VIDEO_REFERENCES) {
+        releaseLease?.()
+        throw new Error('video.error.tooManyReferences')
+      }
+      draft.images.push({ _type: 'image-ref', id: assetId, name, role })
+    } else {
+      if (role === 'last_frame' && !firstFrame.value) {
+        releaseLease?.()
+        throw new Error('video.error.firstFrameRequired')
+      }
+      if (role === 'first_frame' && clearLastFrame) {
+        draft.images = draft.images.filter(image => image.role !== 'last_frame')
+      }
+      const ref: VideoImageRef = { _type: 'image-ref', id: assetId, name, role }
+      const index = draft.images.findIndex(image => image.role === role)
+      if (index < 0) draft.images.push(ref)
+      else draft.images.splice(index, 1, ref)
+    }
+    draft.capabilityMode = capabilityMode
+    if (releaseLease) imageLeases.add(releaseLease)
+    try {
+      const saved = await saveSession()
+      if (!saved) {
+        if (state.value === draft) {
+          draft.images = previousImages
+          draft.capabilityMode = previousMode
+        }
+        if (releaseLease) {
+          imageLeases.delete(releaseLease)
+          releaseLease()
+        }
+        return false
+      }
+      return true
+    } catch (error) {
+      if (state.value === draft) {
+        draft.images = previousImages
+        draft.capabilityMode = previousMode
+      }
+      if (releaseLease) {
+        imageLeases.delete(releaseLease)
+        releaseLease()
+      }
+      throw error
+    }
+  }
   const resolveImages = async (refs: VideoImageRef[]) => Promise.all(refs.map(async ref => {
     const asset = await getPiniaServices()?.imageStorageService?.getImage(ref.id)
     if (!asset) throw new Error('video.error.missingImage')
@@ -338,7 +438,10 @@ export const useVideoCreateSession = defineStore('video-create-session', () => {
     Object.assign(state.value, { originalPrompt: brief, optimizedPrompt: prompt, currentVersionId, currentChainId, lastGeneratedPrompt: currentVersionId ? prompt : '',
       evaluation: null, images: [], capabilityMode: 'text2video' })
   }
-  return { state, versions, currentVersion, historyById, historyReady, activeImages, referenceImages, firstFrame, lastFrame, inputContext, resolveColumn, setColumnModel, setColumnParam, refreshHistory, reset, updateTemplate, updateIterateTemplate, applyPrompt, saveSession, restoreSession, addImages, resolveImages, prepareRun, submit, refresh, cancel, acknowledge,
+  return { state, versions, currentVersion, historyById, historyReady, activeImages, referenceImages, firstFrame, lastFrame, inputContext, resolveColumn, setColumnModel, setColumnParam,
+    temporaryVariables, setTemporaryVariable, getTemporaryVariable, deleteTemporaryVariable, clearTemporaryVariables,
+    setColumnVariableOverride, clearColumnVariableOverrides, getColumnVariableOverrides,
+    refreshHistory, reset, updateTemplate, updateIterateTemplate, applyPrompt, saveSession, restoreSession, addImages, attachAssetImage, resolveImages, prepareRun, submit, refresh, cancel, acknowledge,
     activeRun, activeRuns, activeFor, displayStatus, canAcknowledge, isQuerying, pollErrors, hasInvalidSnapshot, busy, optimizing, iterating, querying, submitting }
 })
 export type VideoCreateSessionApi = ReturnType<typeof useVideoCreateSession>

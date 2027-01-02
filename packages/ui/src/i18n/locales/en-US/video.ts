@@ -10,7 +10,7 @@ export default {
       "modeFrames": "Keyframe sampling",
       "modeNativeHint": "Send the video directly to a video understanding model (such as Gemini or Qwen-VL) to preserve continuous motion and camera rhythm.",
       "modeFramesHint": "Sample evenly spaced frames locally for your image recognition model (works with GPT-4o, Claude, and other vision models) without uploading the video.",
-      "noUnderstandingModel": "Configure a Video Understanding Model or Image Recognition Model in Model Connections → Function Defaults first.",
+      "noUnderstandingModel": "Configure a Video Understanding Model or Image Recognition Model in Model Connections → Default Models first.",
       "chooseFile": "Choose video file",
       "dropText": "Click or drag a video here",
       "dropTextCompact": "Tap to choose a video file",
@@ -43,7 +43,15 @@ export default {
       "webcodecsUnavailable": "This browser does not support local video decoding (WebCodecs). Use a modern browser or switch to Native video mode.",
       "changed": "The brief changed while the model was working. Copy the result below or apply it to the current brief.",
       "apply": "Use as creative brief",
-      "applied": "Added the prompt to the creative brief."
+      "applied": "Added the prompt to the creative brief.",
+      "appliedWithVars": "Added the prompt to the creative brief with {count} variable default(s).",
+      "subjectBriefLabel": "Swap subject / blend your idea (optional)",
+      "subjectBriefPlaceholder": "Leave empty to replicate the reference video as-is; enter a new subject or product to blend into its camera motion and lighting",
+      "useCurrentBrief": "Use current brief",
+      "extractVariables": "Extract 1–3 replaceable variables",
+      "recipeReady": "Prompt preview",
+      "extractedVarsTitle": "Extracted variables",
+      "defaultValuePlaceholder": "Enter default value"
     },
     "title": "Video",
     "promptLabel": "Video brief",
@@ -177,7 +185,11 @@ export default {
       "ark": "Volcengine Ark (China)",
       "byteplus": "BytePlus ModelArk (International)",
       "minimax": "MiniMax Hailuo (China)",
-      "minimaxIntl": "MiniMax Hailuo (International)"
+      "minimaxIntl": "MiniMax Hailuo (International)",
+      "siliconflow": "SiliconFlow",
+      "dashscope": "Alibaba Cloud DashScope",
+      "gemini": "Google Gemini (Veo)",
+      "fal": "fal.ai"
     },
     "wireModel": "Wire model override",
     "audio": "Audio",

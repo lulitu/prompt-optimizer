@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { MAX_SESSION_SNAPSHOT_BYTES } from '../preference/service'
 import { getVideoModelSpec, MINIMAX_INTL_VIDEO_BASE_URL, videoUsageCost } from '../video-model/catalog'
 import { defaultVideoConfig, legacyVideoModelId } from '../video-model/manager'
+import { isVideoTaskId } from './http'
 import { inferVideoCapabilityMode } from './params'
 import { MAX_STORED_VIDEO_REFERENCES, VIDEO_CAPABILITY_MODES, VIDEO_PROVIDER_IDS, VIDEO_ROLES, VIDEO_STATUSES } from './types'
 
@@ -41,10 +42,15 @@ function restoreDraftImages(images: StoredImage[]) {
 const address = z.string().url().regex(/^https:\/\//i)
 export const VIDEO_VARIANT_IDS = ['a', 'b', 'c', 'd'] as const
 export type VideoVariantId = typeof VIDEO_VARIANT_IDS[number]
+const variableMap = z.record(z.string(), z.string())
 const column = z.object({
   source: z.string(), configId: z.string(), modelId: z.string().min(1).optional(), params: params.optional(),
+  variableOverrides: variableMap.optional(),
   selectedRunKey: z.string().optional(), // Accepted when reading sessions saved with the old result picker.
-}).strict().transform(({ selectedRunKey: _selectedRunKey, ...column }) => column)
+}).strict().transform(({ selectedRunKey: _selectedRunKey, variableOverrides, ...column }) => ({
+  ...column,
+  ...(variableOverrides && Object.keys(variableOverrides).length > 0 ? { variableOverrides } : {}),
+}))
 const columns = z.object({ a: column, b: column, c: column, d: column }).strict()
 const defaultColumns = (configId: string): z.infer<typeof columns> => ({
   a: { source: 'original', configId, params: undefined }, b: { source: 'workspace', configId, params: undefined },
@@ -56,7 +62,7 @@ const job = z.object({
   providerId: providerId.optional(), modelId: z.string().optional(), capabilityMode: capabilityMode.optional(),
   cost: cost.nullable().optional(), usage: usage.optional(),
   cnyPerMillionTokens: z.number().nonnegative().nullable().optional(),
-  id: z.string().regex(/^[\w.-]+$/).optional(), status: z.enum([...VIDEO_STATUSES, 'submitting', 'unknown', 'untracked'] as const),
+  id: z.string().refine(isVideoTaskId).optional(), status: z.enum([...VIDEO_STATUSES, 'submitting', 'unknown', 'untracked'] as const),
   configId: z.string().min(1).optional(), configModelId: z.string().min(1).optional(), baseURL: z.string().url().optional(),
   prompt: z.string(), submittedPrompt: z.string().optional(), model: z.string(), params, images: z.array(storedImage).max(MAX_STORED_VIDEO_REFERENCES), submittedAt: z.number(),
   videoUrl: address.optional(), coverUrl: address.optional(), expiresAt: z.number().optional(),
@@ -119,6 +125,7 @@ const snapshot = z.object({
   columnCount: z.union([z.literal(2), z.literal(3), z.literal(4)]).default(2),
   columns: columns.optional(),
   selectedTemplateId: z.string().nullable().default(null), selectedIterateTemplateId: z.string().nullable().default(null),
+  temporaryVariables: variableMap.default({}),
   currentChainId: z.string().nullable().default(null), lastActiveAt: z.number().default(0),
   mainSplitLeftPct: z.number().min(25).max(50).default(50),
   params: params.optional(),

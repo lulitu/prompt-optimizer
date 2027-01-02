@@ -10,7 +10,7 @@ export default {
       "modeFrames": "关键帧抽样",
       "modeNativeHint": "将视频片段直接交给视频理解模型（如 Gemini、Qwen-VL），完整保留连续运镜与动作节奏。",
       "modeFramesHint": "在本地均匀抽取关键画面交给图片识别模型（兼容 GPT-4o、Claude 等视觉模型），无需上传原视频。",
-      "noUnderstandingModel": "请先在「模型连接 → 功能默认」中设置视频理解模型或图像识别模型",
+      "noUnderstandingModel": "请先在「模型连接 → 默认模型」中设置视频理解模型或图像识别模型",
       "chooseFile": "选择视频文件",
       "dropText": "点击或拖拽视频到此处",
       "dropTextCompact": "点击选择视频文件",
@@ -43,7 +43,15 @@ export default {
       "webcodecsUnavailable": "当前浏览器不支持本地视频解码（WebCodecs），请改用现代浏览器或切换为原生视频模式。",
       "changed": "生成期间创作要求已更改。你可以复制下方结果，或将它填入当前创作要求。",
       "apply": "填入创作要求",
-      "applied": "提示词已填入创作要求"
+      "applied": "提示词已填入创作要求",
+      "appliedWithVars": "提示词已填入创作要求，并写入 {count} 个变量默认值",
+      "subjectBriefLabel": "替换主体 / 融入你的想法（可选）",
+      "subjectBriefPlaceholder": "留空则直接复刻原片；填入新主体或产品则保留原片运镜并自然融入，例如：换成磨砂玻璃香水瓶",
+      "useCurrentBrief": "带入当前创作要求",
+      "extractVariables": "自动提取 1–3 个可替换变量",
+      "recipeReady": "提示词预览",
+      "extractedVarsTitle": "提取的变量",
+      "defaultValuePlaceholder": "输入默认值"
     },
     "title": "视频",
     "promptLabel": "创作要求",
@@ -177,7 +185,11 @@ export default {
       "ark": "火山方舟（中国站）",
       "byteplus": "BytePlus ModelArk（国际站）",
       "minimax": "MiniMax 海螺（中国站）",
-      "minimaxIntl": "MiniMax Hailuo（国际站）"
+      "minimaxIntl": "MiniMax Hailuo（国际站）",
+      "siliconflow": "硅基流动（SiliconFlow）",
+      "dashscope": "阿里云百炼（通义万相）",
+      "gemini": "Google Gemini（Veo）",
+      "fal": "fal.ai"
     },
     "wireModel": "请求模型 ID 覆盖",
     "audio": "音频",

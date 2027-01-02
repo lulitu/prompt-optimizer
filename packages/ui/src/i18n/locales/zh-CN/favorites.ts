@@ -136,6 +136,15 @@ const messages = {
         "contentTitle": "正文内容",
         "extraTitle": "扩展信息",
         "useCountInline": "已使用 {count} 次",
+        "variableFill": {
+          "title": "填入变量并复制",
+          "copyFilled": "复制填充结果",
+          "reset": "重置",
+          "placeholder": "输入 {name}...",
+          "remainingCount": "{count} 项未填",
+          "allFilled": "全部已填",
+          "copiedSuccess": "已复制填充后的提示词"
+        },
         "garden": {
           "snapshotTitle": "Prompt Garden 快照",
           "snapshotHint": "展示从 Prompt Garden 导入的可视化资源和变量配置",
@@ -371,7 +380,13 @@ const messages = {
         "versionTitleCurrent": "v{version} · {current}",
         "parameterSummary": "{count} 个参数",
         "outputImageSummary": "{count} 张输出图",
-        "inputImageSummary": "{count} 张输入图"
+        "inputImageSummary": "{count} 张输入图",
+        "recipeBadge": "视觉配方",
+        "referenceInputLabel": "参考输入",
+        "outputPreviewLabel": "输出预览",
+        "videoCoverLabel": "视频封面",
+        "modelSpecTitle": "模型与规格",
+        "requiredLabel": "必填"
       }
     },
     "dialog": {

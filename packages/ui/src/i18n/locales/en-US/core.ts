@@ -76,6 +76,7 @@ const messages = {
       "importingStatus": "Importing prompt and image resources from Prompt Garden..."
     },
     "clearContent": "Clear Content",
+    "clearShort": "Clear",
     "clearContentWillLabel": "Clears:",
     "clearContentWill": "prompts, derived results, test outputs, temporary variables",
     "clearContentKeepLabel": "Keeps:",
@@ -201,7 +202,7 @@ const messages = {
       },
       "models": {
         "title": "Model Connections",
-        "tooltip": "Learn how to configure text, image, video connections and function defaults"
+        "tooltip": "Learn how to configure text, image, video connections and default models"
       },
       "templates": {
         "title": "Optimization Templates",

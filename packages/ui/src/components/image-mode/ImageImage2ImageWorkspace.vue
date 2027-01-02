@@ -34,12 +34,10 @@
                 <NSpace class="input-panel-stack" vertical :size="16">
                     <!-- 标题区域 -->
                     <NFlex class="input-panel-heading" justify="space-between" align="center" :wrap="false">
-                        <NText class="input-panel-title ui-panel-title"
-                            :depth="1"
-                            >{{
-                                t("imageWorkspace.input.originalPrompt")
-                            }}</NText
-                        >
+                        <NFlex align="center" :size="6" :wrap="false" style="min-width: 0;">
+                            <NText class="input-panel-title ui-panel-title" :depth="1">{{ t("imageWorkspace.input.originalPrompt") }}</NText>
+                            <SourceAssetBadge v-if="resolveSourceAssetRef(session.origin, session.assetBinding)" :source="resolveSourceAssetRef(session.origin, session.assetBinding)!" />
+                        </NFlex>
                         <NFlex class="input-panel-heading-group" align="center" :size="8">
                             <PromptGardenInspirationPopover
                                 mode="image-image2image"
@@ -358,6 +356,7 @@
                                                 @config="() => appOpenModelManager && appOpenModelManager('image')"
                                                 style="min-width: 0; width: 100%;"
                                             />
+                                            <ColumnVariableOverrideControl :column-label="getVariantLabel(id)" :variable-names="colOverrides.getVariableNames(id)" :shared-variables="mergedGenerationVariables" :overrides="colOverrides.getOverrides(id)" :disabled="variantRunning[id]" :test-id="`image-i2i-col-var-${id}`" @update="(n, v) => colOverrides.setOverride(id, n, v)" @reset="colOverrides.resetOverrides(id)" />
                                         </div>
 
 
@@ -400,6 +399,7 @@
                                         @config="() => appOpenModelManager && appOpenModelManager('image')"
                                         style="min-width: 0; width: 100%;"
                                       />
+                                      <ColumnVariableOverrideControl :column-label="getVariantLabel(id)" :variable-names="colOverrides.getVariableNames(id)" :shared-variables="mergedGenerationVariables" :overrides="colOverrides.getOverrides(id)" :disabled="variantRunning[id]" :test-id="`image-i2i-col-var-${id}`" @update="(n, v) => colOverrides.setOverride(id, n, v)" @reset="colOverrides.resetOverrides(id)" />
                                     </template>
                                   </TestVariantConfig>
                                 </div>
@@ -451,6 +451,7 @@
                                                 <ImageTokenUsage :compact="isCompact" :metadata="getVariantResult(id)?.metadata" :image="getVariantResult(id)?.images?.[0]" :input-image-info="getVariantInputImageInfo(id)" />
 
                                                 <NSpace class="image-result-actions" justify="center" :size="8">
+                                                    <MediaHandoffMenu :source="getVariantResult(id)?.images?.[0]" :disabled="variantRunning[id]" :test-id="`media-handoff-i2i-${id}`" />
                                                     <NButton
                                                         size="small"
                                                         @click="downloadImageFromResult(getVariantResult(id)?.images?.[0])"
@@ -596,6 +597,8 @@ import WorkspaceSplitShell from '../common/WorkspaceSplitShell.vue'
 import CollapsibleSourceCard from '../common/CollapsibleSourceCard.vue'
 import { useImageWorkspaceHistory } from '../../composables/workspaces/useImageWorkspaceHistory'
 import { useTestVariantBindings } from '../../composables/workspaces/useTestVariantBindings'
+import { createColumnOverrideBindings } from '../../composables/workspaces/useColumnVariableOverrides'
+import ColumnVariableOverrideControl from '../variable/ColumnVariableOverrideControl.vue'
 import { useTestSourcePreview } from '../../composables/workspaces/useTestSourcePreview'
 
 import { onMounted, onUnmounted, inject, ref, reactive, computed, watch, nextTick, toRef, type Ref } from 'vue'
@@ -613,6 +616,7 @@ import {
 import { useI18n } from "vue-i18n";
 import PromptPanelUI from "../PromptPanel.vue";
 import WorkspaceUtilityMenu from '../common/WorkspaceUtilityMenu.vue'
+import SourceAssetBadge from '../source/SourceAssetBadge.vue'
 import PromptGardenInspirationPopover from '../common/PromptGardenInspirationPopover.vue'
 import PromptGardenImportDialog from '../common/PromptGardenImportDialog.vue'
 import PromptPreviewPanel from "../PromptPreviewPanel.vue";
@@ -639,6 +643,7 @@ import { VariableAwareInput } from '../variable-extraction'
 import TemporaryVariablesPanel from '../variable/TemporaryVariablesPanel.vue'
 import VariableValuePreviewDialog from '../variable/VariableValuePreviewDialog.vue'
 import AppPreviewImage from '../media/AppPreviewImage.vue'
+import MediaHandoffMenu from '../media/MediaHandoffMenu.vue'
 import ReferenceImagePicker, { type ReferenceImageItem } from '../media/ReferenceImagePicker.vue'
 import SaveTestResultExampleButton from '../SaveTestResultExampleButton.vue'
 import SaveTestResultExamplesBatchButton from '../SaveTestResultExamplesBatchButton.vue'
@@ -1244,6 +1249,12 @@ const {
     open: openPromptPreview,
 } = useLocalPromptPreviewPanel(previewVariables, previewContextMode)
 
+const colOverrides = createColumnOverrideBindings<TestVariantId>({
+    getVariants: () => session.testVariants,
+    setOverrides: (id, variableOverrides) => session.updateTestVariant(id, { variableOverrides }),
+    getSharedVariables: () => mergedGenerationVariables.value,
+    getPromptText: (id) => resolvePromptForSelection(variantVersionModels[id].value).text || '',
+})
 const handleOpenPromptPreview = () => {
     openPromptPreview(optimizedPrompt.value || '', { renderPhase: 'test' })
 }
@@ -1281,7 +1292,7 @@ const getVariantFingerprint = (id: TestVariantId) => {
     const promptHash = hashString((resolved.text || '').trim())
     const imgSig = getInputImageSignature()
     const varsForFingerprint = {
-        ...mergedGenerationVariables.value,
+        ...colOverrides.getEffectiveVariables(id),
         ...buildRuntimePredefinedVariables(resolved),
     }
     const varsHash = hashVariables(varsForFingerprint)
@@ -1304,7 +1315,7 @@ const getVariantRequest = (id: TestVariantId): Image2ImageRequest | null => {
     }
 
     const varsForRequest = {
-        ...mergedGenerationVariables.value,
+        ...colOverrides.getEffectiveVariables(id),
         ...buildRuntimePredefinedVariables(resolved),
     }
 
@@ -1445,7 +1456,7 @@ const runVariant = async (
     const runFingerprint = getVariantFingerprint(id)
     const runVersion = variantVersionModels[id].value
     const resolvedPromptText = resolvePromptForSelection(runVersion).text
-    const usedParameters = pickUsedVariables([resolvedPromptText], mergedGenerationVariables.value)
+    const usedParameters = pickUsedVariables([resolvedPromptText], colOverrides.getEffectiveVariables(id))
     const runInputImageId = session.inputImageId?.trim() || undefined
 
     variantRunning[id] = true

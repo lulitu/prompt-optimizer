@@ -74,6 +74,7 @@ const messages = {
       "importingStatus": "正在從 Prompt Garden 取得提示詞和圖片資源..."
     },
     "clearContent": "清理內容",
+    "clearShort": "清空",
     "clearContentWillLabel": "清理內容：",
     "clearContentWill": "提示詞、衍生結果、測試結果、臨時變數",
     "clearContentKeepLabel": "不會清理內容：",
@@ -201,7 +202,7 @@ const messages = {
       },
       "models": {
         "title": "模型連線說明",
-        "tooltip": "了解文字、圖像、影片連線與功能預設的設定方式"
+        "tooltip": "了解文字、圖像、影片連線與預設模型的設定方式"
       },
       "templates": {
         "title": "優化範本說明",

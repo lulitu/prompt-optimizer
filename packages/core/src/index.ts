@@ -164,10 +164,20 @@ export * from './services/prompt-model'
 export * from './services/video-model/manager'
 export * from './services/video-model/catalog'
 export * from './services/video/types'
+export * from './services/video/adapter'
+export * from './services/video/registry'
 export * from './services/video/params'
 export * from './services/video/service'
 export * from './services/video/seedance'
 export * from './services/video/session'
+export * from './services/video/adapters/siliconflow'
+export * from './services/video/adapters/dashscope'
+export * from './services/video/adapters/gemini'
+export * from './services/video/adapters/fal'
+export * from './services/fal/queue'
+export { VolcengineArkAdapter } from './services/llm/adapters/volcengine-ark-adapter'
+export { OpenAICompatibleImageAdapter } from './services/image/adapters/openai-compatible'
+export { FalImageAdapter } from './services/image/adapters/fal'
 
 // 导出对比服务相关
 export { CompareService, createCompareService } from './services/compare/service'
@@ -349,4 +359,7 @@ export type { ComparisonRepository, ComparisonStorage } from './services/text-co
 export { createBrowserBridgeHost } from './services/browser-bridge/session'
 export type { BrowserBridgeHost, BrowserSourceSession } from './services/browser-bridge/session'
 export * from './services/browser-bridge/protocol'
+// Provider-centric connection model, lossless migration, probes, and legacy facades
+export * from './services/provider-connection'
+
 export { ComparisonRepositoryError } from './services/text-comparison/validation'

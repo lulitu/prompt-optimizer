@@ -75,12 +75,10 @@
                 <NSpace class="input-panel-stack" vertical :size="16">
                     <!-- 标题区域 -->
                     <NFlex class="input-panel-heading" justify="space-between" align="center" :wrap="false">
-                        <NText class="input-panel-title ui-panel-title"
-                            :depth="1"
-                            >{{
-                                t("imageWorkspace.input.originalPrompt")
-                            }}</NText
-                        >
+                        <NFlex align="center" :size="6" :wrap="false" style="min-width: 0;">
+                            <NText class="input-panel-title ui-panel-title" :depth="1">{{ t("imageWorkspace.input.originalPrompt") }}</NText>
+                            <SourceAssetBadge v-if="sourceAssetRef" :source="sourceAssetRef" />
+                        </NFlex>
                         <NFlex class="input-panel-heading-group" align="center" :size="8">
                             <CompactActionMenu :compact="isCompact">
                             <PromptGardenInspirationPopover
@@ -457,6 +455,7 @@
                                                 @config="() => appOpenModelManager && appOpenModelManager('image')"
                                                 style="min-width: 0; width: 100%;"
                                             />
+                                            <ColumnVariableOverrideControl :column-label="getVariantLabel(id)" :variable-names="colOverrides.getVariableNames(id)" :shared-variables="mergedGenerationVariables" :overrides="colOverrides.getOverrides(id)" :disabled="variantRunning[id]" :test-id="`image-t2i-col-var-${id}`" @update="(n, v) => colOverrides.setOverride(id, n, v)" @reset="colOverrides.resetOverrides(id)" />
                                         </div>
 
 
@@ -499,6 +498,7 @@
                                         @config="() => appOpenModelManager && appOpenModelManager('image')"
                                         style="min-width: 0; width: 100%;"
                                       />
+                                      <ColumnVariableOverrideControl :column-label="getVariantLabel(id)" :variable-names="colOverrides.getVariableNames(id)" :shared-variables="mergedGenerationVariables" :overrides="colOverrides.getOverrides(id)" :disabled="variantRunning[id]" :test-id="`image-t2i-col-var-${id}`" @update="(n, v) => colOverrides.setOverride(id, n, v)" @reset="colOverrides.resetOverrides(id)" />
                                     </template>
                                   </TestVariantConfig>
                                 </div>
@@ -587,6 +587,7 @@
                                                 <ImageTokenUsage :compact="isCompact" :metadata="getVariantResult(id)?.metadata" :image="getVariantResult(id)?.images?.[0]" />
 
                                                 <NSpace class="image-result-actions" justify="center" :size="8">
+                                                    <MediaHandoffMenu :source="getVariantResult(id)?.images?.[0]" :disabled="variantRunning[id]" :test-id="`media-handoff-t2i-${id}`" />
                                                     <NButton
                                                         size="small"
                                                         @click="downloadImageFromResult(getVariantResult(id)?.images?.[0])"
@@ -709,7 +710,7 @@
         <ImageReferenceDialog
             v-if="showReferenceDialog"
             :kind="referenceAction.actionKind"
-            :original-prompt="referenceAction.currentPromptSnapshot"
+            :original-prompt="originalPrompt"
             @busy="isExtractingFromImage = $event"
             @configure="openFunctionModelManager"
             @close="closeReferenceDialog"
@@ -743,6 +744,8 @@ import WorkspaceSplitShell from '../common/WorkspaceSplitShell.vue'
 import CollapsibleSourceCard from '../common/CollapsibleSourceCard.vue'
 import { useImageWorkspaceHistory } from '../../composables/workspaces/useImageWorkspaceHistory'
 import { useTestVariantBindings } from '../../composables/workspaces/useTestVariantBindings'
+import { createColumnOverrideBindings } from '../../composables/workspaces/useColumnVariableOverrides'
+import ColumnVariableOverrideControl from '../variable/ColumnVariableOverrideControl.vue'
 import { useWorkspaceEvaluationActions } from '../../composables/workspaces/useWorkspaceEvaluationActions'
 import { useTestSourcePreview } from '../../composables/workspaces/useTestSourcePreview'
 
@@ -762,6 +765,7 @@ import {
 import { useI18n } from "vue-i18n";
 import PromptPanelUI from "../PromptPanel.vue";
 import WorkspaceUtilityMenu from '../common/WorkspaceUtilityMenu.vue'
+import SourceAssetBadge from '../source/SourceAssetBadge.vue'
 import PromptGardenInspirationPopover from '../common/PromptGardenInspirationPopover.vue'
 import PromptGardenImportDialog from '../common/PromptGardenImportDialog.vue'
 import PromptPreviewPanel from "../PromptPreviewPanel.vue";
@@ -790,6 +794,7 @@ import { VariableAwareInput } from '../variable-extraction'
 import TemporaryVariablesPanel from '../variable/TemporaryVariablesPanel.vue'
 import VariableValuePreviewDialog from '../variable/VariableValuePreviewDialog.vue'
 import AppPreviewImage from '../media/AppPreviewImage.vue'
+import MediaHandoffMenu from '../media/MediaHandoffMenu.vue'
 import SaveTestResultExampleButton from '../SaveTestResultExampleButton.vue'
 import SaveTestResultExamplesBatchButton from '../SaveTestResultExamplesBatchButton.vue'
 import { useTemporaryVariables } from '../../composables/variable/useTemporaryVariables'
@@ -966,6 +971,7 @@ const originalPrompt = computed<string>({
 
 const showPromptGardenImport = ref(false)
 
+const sourceAssetRef = computed(() => resolveSourceAssetRef(session.origin, session.assetBinding))
 const isPromptGardenGuideDisabled = computed(() =>
     isOptimizing.value || isIterating.value || isAnyVariantRunning.value || isExtractingFromImage.value,
 )
@@ -1254,6 +1260,12 @@ const mergedGenerationVariables = computed<Record<string, string>>(() => ({
     ...(tempVarsManager.temporaryVariables.value || {}),
     ...(purePredefinedVariables.value || {}),
 }))
+const colOverrides = createColumnOverrideBindings<TestVariantId>({
+    getVariants: () => session.testVariants,
+    setOverrides: (id, variableOverrides) => session.updateTestVariant(id, { variableOverrides }),
+    getSharedVariables: () => mergedGenerationVariables.value,
+    getPromptText: (id) => resolvePromptForSelection(variantVersionModels[id].value).text || '',
+})
 
 // ========================
 // 子模式本地提示词预览（不经过 PromptOptimizerApp）
@@ -1307,7 +1319,7 @@ const getVariantFingerprint = (id: TestVariantId) => {
     const modelKey = (variantModelKeyModels[id].value || '').trim()
     const promptHash = hashString((resolved.text || '').trim())
     const varsForFingerprint = {
-        ...mergedGenerationVariables.value,
+        ...colOverrides.getEffectiveVariables(id),
         ...buildRuntimePredefinedVariables(resolved),
     }
     const varsHash = hashVariables(varsForFingerprint)
@@ -1685,7 +1697,7 @@ const getVariantRequest = (id: TestVariantId): Text2ImageRequest | null => {
     }
 
     const varsForRequest = {
-        ...mergedGenerationVariables.value,
+        ...colOverrides.getEffectiveVariables(id),
         ...buildRuntimePredefinedVariables(resolved),
     }
 
@@ -1773,7 +1785,7 @@ const runVariant = async (
     const runFingerprint = getVariantFingerprint(id)
     const runVersion = variantVersionModels[id].value
     const resolvedPromptText = resolvePromptForSelection(runVersion).text
-    const usedParameters = pickUsedVariables([resolvedPromptText], mergedGenerationVariables.value)
+    const usedParameters = pickUsedVariables([resolvedPromptText], colOverrides.getEffectiveVariables(id))
 
     if (!opts?.skipClearEvaluation) {
         evaluationHandler.clearBeforeTest()
@@ -1938,17 +1950,8 @@ const referenceActionButtons = computed(() => ([
         kind: 'replicate' as ReferenceActionKind,
         labelKey: 'imageWorkspace.referenceImage.replicateAction',
         tooltipKey: 'imageWorkspace.referenceImage.replicateActionDescription',
-        loading: isExtractingFromImage.value && referenceAction.actionKind === 'replicate',
+        loading: isExtractingFromImage.value,
         disabled: isExtractingFromImage.value || isOptimizing.value,
-    },
-    {
-        kind: 'style-learn' as ReferenceActionKind,
-        labelKey: 'imageWorkspace.referenceImage.styleLearnAction',
-        tooltipKey: referenceAction.canTriggerStyleLearning
-            ? 'imageWorkspace.referenceImage.styleLearnActionDescription'
-            : 'imageWorkspace.referenceImage.styleLearnDisabledHint',
-        loading: isExtractingFromImage.value && referenceAction.actionKind === 'style-learn',
-        disabled: isExtractingFromImage.value || isOptimizing.value || !referenceAction.canTriggerStyleLearning,
     },
 ]))
 
@@ -1986,7 +1989,12 @@ const applyReferenceResult = (preview: ReferencePromptPreview, imageSrc: string)
     referenceAction.setResultPreview(preview)
     if (referenceAction.applyToCurrentPrompt()) {
         queueSessionSave()
-        toast.success(t('imageWorkspace.referenceImage.applySuccess'))
+        const varCount = Object.keys(preview.variableDefaults).length
+        toast.success(
+            varCount > 0
+                ? t('imageWorkspace.referenceImage.applySuccessWithVars', { count: varCount })
+                : t('imageWorkspace.referenceImage.applySuccess'),
+        )
     }
     closeReferenceDialog()
 }

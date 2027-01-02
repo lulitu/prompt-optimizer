@@ -23,7 +23,7 @@ export function redactConfiguration(value: unknown): unknown {
   }
   if (Array.isArray(value)) return value.map(redactConfiguration);
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key, field]) => {
-    if (/api.?key|access.?key|authorization|password|secret|token|headers|credential|connectionConfig/i.test(key)) return [key, '[REDACTED]'];
+    if (/^auth$|api.?key|access.?key|authorization|password|secret|token|headers|credential|connectionConfig/i.test(key)) return [key, '[REDACTED]'];
     if (/url|endpoint|proxy/i.test(key) && typeof field === 'string') {
       try { const url = new URL(field); return [key, `${url.protocol}//${url.hostname}${url.port ? `:${url.port}` : ''}/[REDACTED]`]; }
       catch { return [key, '[REDACTED]']; }
@@ -167,19 +167,28 @@ export class BusinessStage implements core.IStorageProvider {
         const manager = core.createImageModelManager(this, core.createImageAdapterRegistry());
         await manager.ensureInitialized(); return manager;
       }
-      case 'videoProviders': return {
-        getAllProviders: () => Object.values(core.VIDEO_PROVIDERS),
-        getProvider: (id: string) => Object.prototype.hasOwnProperty.call(core.VIDEO_PROVIDERS, id)
-          ? core.VIDEO_PROVIDERS[id as core.VideoProviderId] : null,
-        getStaticModels: (providerId: string) => core.VIDEO_MODEL_SPECS
-          .filter(spec => spec.providerId === providerId)
-          .map(({ id, providerId: pid, name, descriptionKey, legacy, capabilities, params }) => ({
-            id, providerId: pid, name,
-            ...(descriptionKey ? { descriptionKey } : {}),
-            ...(legacy ? { legacy } : {}),
-            capabilities, params,
-          })),
-      };
+      case 'providerConnections': {
+        const manager = core.createProviderConnectionManager(this, {
+          textRegistry: core.createTextAdapterRegistry(),
+          imageRegistry: core.createImageAdapterRegistry(),
+        });
+        await manager.ensureInitialized(); return manager;
+      }
+      case 'videoProviders': {
+        const videoRegistry = core.getDefaultVideoAdapterRegistry();
+        return {
+          getAllProviders: () => videoRegistry.getAllProviders(),
+          getProvider: (id: string) => videoRegistry.getProvider(id) ?? null,
+          getStaticModels: (providerId: string) => videoRegistry.hasProvider(providerId)
+            ? videoRegistry.getStaticModels(providerId).map(({ id, providerId: pid, name, descriptionKey, legacy, capabilities, params }) => ({
+              id, providerId: pid, name,
+              ...(descriptionKey ? { descriptionKey } : {}),
+              ...(legacy ? { legacy } : {}),
+              capabilities, params,
+            }))
+            : [],
+        };
+      }
       case 'videoModels': {
         const preferences = await typed<core.IPreferenceService>('settings');
         const manager = new core.VideoModelManager(preferences);

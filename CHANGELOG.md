@@ -2,6 +2,36 @@
 
 Full release narratives now live in versioned files under `releases/`. This file stays as the index and summary entry point.
 
+## [2.20.0] - 2027-01-02
+
+- EN: Major multimodal creation, Arena, and visual recipe studio release: introduces the provider-centric multi-modal model workbench with lossless legacy migration, cross-workspace media handoff & video frame shot continuation, full-modality Arena (Text + Image + Video) with telemetry, Blind Mode, and PNG/HTML/Markdown report export + PNG replay import, native Chrome Extension Side Panel with context menus and live dual-window sync, pluggable `VideoAdapterRegistry` lighting up SiliconFlow (Wan), DashScope (Wan), Gemini (Veo), and `fal.ai` plus Volcengine Ark text & gateway image support, variableized visual recipe workflows with 2–4 column per-column variable overrides, toolbar variable drawer, and Visual Recipe cards, alongside Windows 1280px desktop header polish and community fixes (#433–#439). [Release notes](releases/v2.20.0.en.md)
+- 中文：年度多模态创作、全模态竞技场与视觉配方工作台大版本：推出按提供商统一多模态模型配置与旧配置无损归并、跨工作区媒体接力与视频截帧续拍、含遥测/盲测/报告导出与考题图复现的文本+图像+视频全模态 Arena、零 Host 权限的 Chrome 扩展原生 Side Panel 与双窗口实时同步、可插拔 `VideoAdapterRegistry` 零新增 Key 点亮硅基/百炼/Gemini Veo 并接入 `fal.ai` 与火山方舟文本/网关生图、视频与图像参考复刻变量化、2–4 列单列变量覆写抽卡、工具栏变量抽屉与 Visual Recipe 配方卡，并包含 Windows 桌面端 1280px 顶栏优化与 7 项社区修复（#433–#439）。[版本说明](releases/v2.20.0.zh-CN.md)
+
+## [2.20.0-beta.5] - 2027-01-02
+
+- EN: Fifth `v2.20.0` release-candidate preview carrying the complete F0–F5 multimodal studio stack with Windows 1280px integrated-titlebar header overlap fix, override badge & Default Models i18n polish, zero-warning lint, cross-window hydration sync race fix, and seven community fixes: Gemini parallel tool-call history replay (#433), Ollama/OpenRouter `reasoning` extraction (#434), multi-message tool history preservation (#435), concurrent `VariableManager` write safety (#436), Vercel doc screenshot links (#437), single-pass evaluation HTML entity unescaping (#438), and custom request header validation/normalization hardening (#439). [Release notes](releases/v2.20.0-beta.5.en.md)
+- 中文：`v2.20.0` 第五个公开预览版（正式版前候选），在完整搭载 F0–F5 多模态工作台基础上，新增 Windows 桌面端 1280px 顶栏防重叠修复、单列覆写徽章与三语「默认模型」打磨、全仓零 warning 清理、跨窗口初始化同步竞态根治，并集中合入 7 项社区修复：Gemini 并行工具调用历史回放（#433）、Ollama/OpenRouter 思考内容提取（#434）、多消息工具历史保留（#435）、多窗口变量并发写入防覆盖（#436）、Vercel 文档截图断链修复（#437）、评估补丁单遍实体反转义（#438）与自定义请求头安全加固（#439）。[版本说明](releases/v2.20.0-beta.5.zh-CN.md)
+
+## [2.20.0-beta.4] - 2027-01-02
+
+- EN: Fourth `v2.20.0` preview carrying the full six-feature multimodal upgrade (F0–F5: provider-centric multi-modal workbench, media handoff & video frame continuation, full-modality Arena with video columns and report exports, Chrome extension Side Panel with live sync, `VideoAdapterRegistry` + SiliconFlow/DashScope/Gemini/`fal.ai` expansion, and variableized visual recipe workflows), while fixing a Vue runtime directive warning in `WorkspaceGardenMenu.vue` so the full CI E2E gate passes cleanly. [Release notes](releases/v2.20.0-beta.4.en.md)
+- 中文：`v2.20.0` 第四个公开预览版，完整承载 F0–F5 六大核心多模态特性（按提供商统一多模态配置、跨工作区媒体接力与视频截帧续拍、含视频列的全模态 Arena 与报告导出、Chrome 扩展 Side Panel 与双窗口实时同步、`VideoAdapterRegistry` 与硅基/百炼/Gemini/`fal.ai` 视频扩展，以及变量化视觉配方与单列抽卡工作流），并修复 `WorkspaceGardenMenu.vue` 的 Vue 运行时指令告警以通过完整 CI E2E 发布门禁。[版本说明](releases/v2.20.0-beta.4.zh-CN.md)
+
+## [2.20.0-beta.3] - 2027-01-02
+
+- EN: Third `v2.20.0` preview completing the full six-feature multimodal upgrade: adds pluggable `VideoAdapterRegistry`, zero-extra-key video generation on SiliconFlow (Wan), DashScope (Wan), and Google Gemini (Veo), Volcengine Ark text preset, Magpie/custom gateway image support, `fal.ai` unified image/video integration, and Arena video columns with report exports; brings video reference variableization/migration, unified image reference dialog, 2–4 column per-column variable overrides, toolbar variable drawer, and Visual Recipe PNG/HTML cards with sanitized Prompt Garden submission; and fixes a dual-window live-sync startup race. [Release notes](releases/v2.20.0-beta.3.en.md)
+- 中文：`v2.20.0` 第三个公开预览版，集齐全部六大核心多模态特性：新增可插拔 `VideoAdapterRegistry`、硅基流动/阿里云百炼/Google Gemini Veo 视频零新增 Key 点亮、火山方舟文本预设、网关生图、`fal.ai` 图+视聚合接入与 Arena 视频列及报告导出；上线视频参考复刻变量化与迁移、统一图像参考弹窗、图/视频 2–4 列单列变量抽卡、工具栏变量抽屉及 Visual Recipe 配方卡与 Prompt Garden 脱敏投稿；并根治双窗口实时同步启动竞态。[版本说明](releases/v2.20.0-beta.3.zh-CN.md)
+
+## [2.20.0-beta.2] - 2027-01-01
+
+- EN: Second `v2.20.0` preview release carrying the full provider-centric multi-modal workbench, multimodal handoff & video frame continuation, Arena telemetry/blind mode/benchmark report export, and Chrome extension Side Panel with live dual-window sync, while updating `cross-window-conflict.spec.ts` to validate both clean live-sync propagation and dirty-draft conflict protection in CI. [Release notes](releases/v2.20.0-beta.2.en.md)
+- 中文：`v2.20.0` 第二个公开预览版，包含按提供商统一多模态配置、跨工作区多模态接力与视频截帧续拍、Arena 遥测/盲测/对比报告导出及 Chrome 扩展 Side Panel 与双窗口实时同步，并更新 `cross-window-conflict.spec.ts` 同时覆盖干净窗口实时同步与并发脏草稿冲突保护以通过完整 CI 发布门禁。[版本说明](releases/v2.20.0-beta.2.zh-CN.md)
+
+## [2.20.0-beta.1] - 2027-01-01
+
+- EN: Preview release introducing the provider-centric multi-modal model configuration workbench (configure one provider connection for text, image, and video with lossless legacy migration, official logos, protocol auto-detection, local discovery picker, and video draft probing), an in-app multimodal media handoff pipeline with video tail/current-frame shot continuation and reproducible video favorite examples, Arena telemetry (TTFT/latency/tok/s), collapsible System Prompt, Blind Mode, and PNG/HTML/Markdown benchmark report exports with PNG replay import, plus a native Chrome extension Side Panel with context menus and live dual-window sync. [Release notes](releases/v2.20.0-beta.1.en.md)
+- 中文：大版本公开预览版，推出按提供商统一配置多模态模型工作台（配一次连接同时点亮文本/图像/视频，支持旧配置无损自动归并、官方图标、协议探测、本地服务选择器与视频草稿测连）、跨工作区多模态图片接力与视频截尾帧/当前帧续拍及视频可复现收藏、Arena 耗时/TTFT/tok/s 遥测与折叠 System Prompt/匿名盲测/PNG 与交互式 HTML 对比报告导出（支持拖图复现考题），以及 Chrome 扩展原生 Side Panel 侧边栏、右键划词菜单与双开窗口实时同步。[版本说明](releases/v2.20.0-beta.1.zh-CN.md)
+
 ## [2.19.5] - 2026-12-31
 
 - EN: Harden OpenAI, Anthropic, and Gemini tool-call streaming, parallel tool round-trips, Responses API stream errors, and Gemini reasoning preservation (#415, #417, #419, #421–#423, #431); fix evaluation HTML entity preservation (#430) and active-language default message template resolution (#425); harden MCP run cancellation, idempotent concurrent history saves, slot cleanup, tool-call retention, chained message selection, and user-only test evaluations (#410–#413, #416, #424, #426); and improve variable CSV/TXT import, multi-line table editing, 10,000-character limit parity, brace preservation, OpenAI `developer`/content-part context imports, and video reverse modal cancellation (#409, #418, #420, #427–#429, #432). [Release notes](releases/v2.19.5.en.md)
